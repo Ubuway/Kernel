@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#0a0a1a">
+    
+    <!-- PWA мета-теги -->
+    <meta name="application-name" content="Kernel Browser">
+    <meta name="description" content="Modern browser powered by Ubuway">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    
+    <title>Kernel Browser • Powered by Ubuway</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Иконки для PWA -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    
+    <!-- Manifest для PWA -->
+    <link rel="manifest" href="manifest.json">
+    
+    <style>
+        /* Стили для кнопки установки */
+        .install-button {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #0066ff, #00ccff);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 102, 255, 0.3);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+            display: none;
+        }
+        
+        .install-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 102, 255, 0.4);
+        }
+        
+        .install-button i {
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        /* Оверлей установки */
+        .install-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            backdrop-filter: blur(5px);
+        }
+        
+        .install-modal {
+            background: linear-gradient(135deg, #1a1a2e, #0a0a1a);
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            border: 2px solid rgba(0, 102, 255, 0.3);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+        
+        .install-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .install-header h2 {
+            color: #00ccff;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .install-steps {
+            text-align: left;
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        
+        .install-step {
+            margin: 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .step-number {
+            background: #0066ff;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+        
+        .install-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .install-btn {
+            background: linear-gradient(135deg, #0066ff, #00ccff);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        .install-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .cancel-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #a0a0ff;
+        }
+
+        /* Контейнер для снежинок */
+        .snowflakes-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 9998;
+            overflow: hidden;
+        }
+
+        /* Снежинки */
+        .snowflake {
+            position: absolute;
+            top: -50px;
+            color: rgba(0, 204, 255, 0.7);
+            font-size: 24px;
+            text-shadow: 0 0 5px rgba(0, 204, 255, 0.5);
+            user-select: none;
+            pointer-events: none;
+            animation-name: fall;
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+        }
+
+        /* Анимация падения */
+        @keyframes fall {
+            0% {
+                transform: translateY(-50px) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(calc(100vh + 50px)) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Анимация дрожания */
+        @keyframes wobble {
+            0%, 100% { transform: translateX(0px); }
+            50% { transform: translateX(5px); }
+        }
+
+        /* Для снежинок в виде иконок */
+        .snowflake i {
+            animation: wobble 3s infinite ease-in-out;
+        }
+
+        /* Адаптивность снежинок */
+        @media screen and (max-width: 768px) {
+            .snowflake {
+                font-size: 18px;
+            }
+        }
+
+        @media screen and (max-width: 480px) {
+            .snowflake {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Загрузка -->
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-content">
+            <div class="loading-logo">
+                <div class="logo-icon">
+                    <i class="fas fa-bolt"></i>
+                </div>
+                <div class="logo-text">Kernel</div>
+            </div>
+            <div class="loading-bar">
+                <div class="loading-progress"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Контейнер для снежинок -->
+    <div class="snowflakes-container" id="snowflakesContainer"></div>
+
+    <!-- Кнопка установки (плавающая) -->
+    <button class="install-button" id="installButton">
+        <i class="fas fa-download"></i>
+        Установить Kernel
+    </button>
+
+    <!-- Оверлей установки -->
+    <div class="install-overlay" id="installOverlay">
+        <div class="install-modal">
+            <div class="install-header">
+                <h2><i class="fas fa-bolt"></i> Установить Kernel Browser</h2>
+                <button class="close-download" onclick="hideInstallOverlay()">×</button>
+            </div>
+            
+            <p>Создать ярлык на рабочем столе для быстрого доступа</p>
+            
+            <div class="install-steps">
+                <div class="install-step">
+                    <div class="step-number">1</div>
+                    <div>
+                        <strong>Нажмите "Установить" ниже</strong><br>
+                        Откроется диалог установки
+                    </div>
+                </div>
+                <div class="install-step">
+                    <div class="step-number">2</div>
+                    <div>
+                        <strong>Выберите "Установить"</strong><br>
+                        В появившемся окне браузера
+                    </div>
+                </div>
+                <div class="install-step">
+                    <div class="step-number">3</div>
+                    <div>
+                        <strong>Готово!</strong><br>
+                        Ярлык появится на рабочем столе
+                    </div>
+                </div>
+            </div>
+            
+            <div class="install-actions">
+                <button class="install-btn" onclick="triggerPWAInstall()">
+                    <i class="fas fa-download"></i> Установить
+                </button>
+                <button class="install-btn cancel-btn" onclick="hideInstallOverlay()">
+                    Отмена
+                </button>
+            </div>
+            
+            <p style="margin-top: 20px; font-size: 12px; color: #a0a0ff;">
+                <i class="fas fa-info-circle"></i> Kernel установится как веб-приложение
+            </p>
+        </div>
+    </div>
+
+    <!-- Браузер -->
+    <div class="browser-container" id="browserContainer" style="display:none;">
+        <!-- Верхняя панель -->
+        <div class="top-bar">
+            <div class="logo">
+                <i class="fas fa-bolt"></i>
+                <span>Kernel Browser</span>
+            </div>
+            <div class="window-controls">
+                <button onclick="window.blinkAPI ? window.blinkAPI.minimizeWindow() : minimize()" 
+                        title="Свернуть">
+                    <i class="fas fa-minus"></i>
+                </button>
+                <button onclick="window.blinkAPI ? window.blinkAPI.maximizeWindow() : maximize()" 
+                        title="Развернуть">
+                    <i class="fas fa-square"></i>
+                </button>
+                <button onclick="window.blinkAPI ? window.blinkAPI.closeWindow() : closeApp()" 
+                        title="Закрыть">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Панель вкладок -->
+        <div class="tabs-bar">
+            <button class="new-tab-btn" onclick="createNewTab()" title="Новая вкладка">
+                <i class="fas fa-plus"></i>
+            </button>
+            <div class="tabs-container" id="tabsContainer"></div>
+        </div>
+        
+        <!-- Панель навигации -->
+        <div class="nav-bar">
+            <button class="nav-btn" id="backBtn" onclick="goBack()" title="Назад">
+                <i class="fas fa-arrow-left"></i>
+            </button>
+            <button class="nav-btn" id="forwardBtn" onclick="goForward()" title="Вперед">
+                <i class="fas fa-arrow-right"></i>
+            </button>
+            <button class="nav-btn" onclick="reload()" title="Обновить">
+                <i class="fas fa-redo"></i>
+            </button>
+            <button class="nav-btn" onclick="goHome()" title="Домой">
+                <i class="fas fa-home"></i>
+            </button>
+            
+            <input type="text" class="url-bar" id="urlInput" placeholder="Введите URL или поисковый запрос...">
+            
+            <button class="nav-btn" onclick="searchCurrent()" title="Перейти">
+                <i class="fas fa-search"></i>
+            </button>
+            
+            <select class="search-engine-select" id="searchEngineSelect" 
+                    onchange="changeSearchEngine(this.value)" title="Поисковая система">
+                <option value="bing">Bing</option>
+                <option value="duckduckgo">DuckDuckGo</option>
+                <option value="google">Google</option>
+                <option value="yandex">Яндекс</option>
+            </select>
+
+            <!-- Кнопка включения/выключения снежинок -->
+            <button class="nav-btn" id="snowToggle" onclick="toggleSnowflakes()" 
+                    title="Включить/выключить снежинки" style="position: relative;">
+                <i class="fas fa-snowflake"></i>
+                <span class="snow-indicator" style="
+                    position: absolute;
+                    top: 5px;
+                    right: 5px;
+                    width: 6px;
+                    height: 6px;
+                    background: #00ff88;
+                    border-radius: 50%;
+                    display: none;
+                "></span>
+            </button>
+        </div>
+        
+        <!-- Контейнер контента (Blink здесь) -->
+        <div class="content-container" id="contentContainer"></div>
+        
+        <!-- Статус бар -->
+        <div class="status-bar">
+            <span id="pageTitle">Kernel Browser</span>
+            <span id="statusText">Готов</span>
+            <span id="snowStatus" style="color: #a0a0ff; font-size: 10px; display: none;">
+                <i class="fas fa-snowflake"></i> Снежинки активны
+            </span>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    
+    <!-- PWA скрипт -->
+    <script>
+        // Переменные для PWA
+        let deferredPrompt;
+        let isPWAInstalled = false;
+        
+        // Проверяем, установлено ли уже PWA
+        if (window.matchMedia('(display-mode: standalone)').matches) {
+            isPWAInstalled = true;
+            console.log('Kernel установлен как PWA');
+        }
+        
+        // Событие перед установкой
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // Показываем кнопку установки
+            const installButton = document.getElementById('installButton');
+            if (installButton && !isPWAInstalled) {
+                installButton.style.display = 'flex';
+            }
+        });
+        
+        // После установки
+        window.addEventListener('appinstalled', () => {
+            isPWAInstalled = true;
+            const installButton = document.getElementById('installButton');
+            if (installButton) {
+                installButton.style.display = 'none';
+            }
+            alert('🎉 Kernel успешно установлен! Ищите ярлык на рабочем столе.');
+        });
+        
+        // Функции для установки
+        function showInstallOverlay() {
+            const overlay = document.getElementById('installOverlay');
+            if (overlay) {
+                overlay.style.display = 'flex';
+            }
+        }
+        
+        function hideInstallOverlay() {
+            const overlay = document.getElementById('installOverlay');
+            if (overlay) {
+                overlay.style.display = 'none';
+            }
+        }
+        
+        function triggerPWAInstall() {
+            if (!deferredPrompt) {
+                showManualInstallInstructions();
+                return;
+            }
+            
+            deferredPrompt.prompt();
+            
+            deferredPrompt.userChoice.then((choiceResult) => {
+                if (choiceResult.outcome === 'accepted') {
+                    console.log('Пользователь согласился на установку');
+                } else {
+                    console.log('Пользователь отказался от установки');
+                }
+                deferredPrompt = null;
+                hideInstallOverlay();
+            });
+        }
+        
+        function showManualInstallInstructions() {
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+            const isAndroid = /Android/.test(navigator.userAgent);
+            
+            let instructions = '';
+            
+            if (isIOS) {
+                instructions = `
+                    <strong>Для iOS:</strong><br>
+                    1. Нажмите кнопку "Поделиться"<br>
+                    2. Выберите "На экран "Домой"<br>
+                    3. Нажмите "Добавить"
+                `;
+            } else if (isAndroid) {
+                instructions = `
+                    <strong>Для Android:</strong><br>
+                    1. Нажмите меню (три точки)<br>
+                    2. Выберите "Установить приложение"<br>
+                    3. Подтвердите установку
+                `;
+            } else {
+                instructions = `
+                    <strong>Для Windows/Mac/Linux:</strong><br>
+                    1. Нажмите кнопку установки в адресной строке<br>
+                    2. Или используйте меню браузера<br>
+                    3. Выберите "Установить Kernel Browser"
+                `;
+            }
+            
+            alert(`Инструкция по установке:\n\n${instructions}`);
+        }
+
+        // Управление снежинками
+        let snowflakesActive = false;
+        let snowflakesInterval = null;
+        const snowflakeIcons = ['❄️', '❅', '❆', '⛄', '☃️', '🌨️', '✨', '⭐', '🌟', '💠', '🔶', '🔷'];
+
+        function createSnowflake() {
+            if (!snowflakesActive) return;
+            
+            const container = document.getElementById('snowflakesContainer');
+            if (!container) return;
+            
+            // Создаем снежинку
+            const snowflake = document.createElement('div');
+            snowflake.className = 'snowflake';
+            
+            // Случайная иконка для снежинки
+            const icon = snowflakeIcons[Math.floor(Math.random() * snowflakeIcons.length)];
+            snowflake.innerHTML = icon;
+            
+            // Случайная позиция
+            const left = Math.random() * 100;
+            snowflake.style.left = `${left}%`;
+            
+            // Случайная задержка
+            const delay = Math.random() * 5;
+            snowflake.style.animationDelay = `${delay}s`;
+            
+            // Случайная длительность падения (5-15 секунд)
+            const duration = 5 + Math.random() * 10;
+            snowflake.style.animationDuration = `${duration}s`;
+            
+            // Случайный размер
+            const size = 16 + Math.random() * 24;
+            snowflake.style.fontSize = `${size}px`;
+            
+            // Случайная прозрачность
+            const opacity = 0.3 + Math.random() * 0.7;
+            snowflake.style.opacity = opacity;
+            
+            // Цвет снежинки (синие оттенки)
+            const colors = [
+                'rgba(0, 102, 255, {opacity})',    // Синий
+                'rgba(0, 204, 255, {opacity})',    // Голубой
+                'rgba(100, 149, 237, {opacity})',  // Корниловый синий
+                'rgba(135, 206, 235, {opacity})',  // Небесно-голубой
+                'rgba(0, 191, 255, {opacity})'     // Глубокий небесно-голубой
+            ];
+            const color = colors[Math.floor(Math.random() * colors.length)]
+                .replace('{opacity}', opacity.toFixed(2));
+            
+            snowflake.style.color = color;
+            
+            // Добавляем снежинку
+            container.appendChild(snowflake);
+            
+            // Удаляем снежинку после завершения анимации
+            setTimeout(() => {
+                if (snowflake.parentNode === container) {
+                    container.removeChild(snowflake);
+                }
+            }, duration * 1000 + 1000);
+        }
+
+        function startSnowflakes() {
+            snowflakesActive = true;
+            
+            // Создаем первые снежинки
+            for (let i = 0; i < 15; i++) {
+                setTimeout(() => createSnowflake(), i * 200);
+            }
+            
+            // Интервал для создания новых снежинок
+            snowflakesInterval = setInterval(() => {
+                if (document.visibilityState === 'visible') {
+                    createSnowflake();
+                }
+            }, 300);
+            
+            // Обновляем UI
+            const indicator = document.querySelector('.snow-indicator');
+            const snowStatus = document.getElementById('snowStatus');
+            const snowToggle = document.getElementById('snowToggle');
+            
+            if (indicator) indicator.style.display = 'block';
+            if (snowStatus) snowStatus.style.display = 'inline';
+            if (snowToggle) snowToggle.style.color = '#00ff88';
+            
+            updateStatus('❄️ Снежинки включены');
+        }
+
+        function stopSnowflakes() {
+            snowflakesActive = false;
+            
+            if (snowflakesInterval) {
+                clearInterval(snowflakesInterval);
+                snowflakesInterval = null;
+            }
+            
+            // Очищаем все снежинки
+            const container = document.getElementById('snowflakesContainer');
+            if (container) {
+                container.innerHTML = '';
+            }
+            
+            // Обновляем UI
+            const indicator = document.querySelector('.snow-indicator');
+            const snowStatus = document.getElementById('snowStatus');
+            const snowToggle = document.getElementById('snowToggle');
+            
+            if (indicator) indicator.style.display = 'none';
+            if (snowStatus) snowStatus.style.display = 'none';
+            if (snowToggle) snowToggle.style.color = '#a0a0ff';
+            
+            updateStatus('❄️ Снежинки выключены');
+        }
+
+        function toggleSnowflakes() {
+            if (snowflakesActive) {
+                stopSnowflakes();
+            } else {
+                startSnowflakes();
+            }
+            
+            // Сохраняем настройку
+            localStorage.setItem('kernel-snowflakes', snowflakesActive);
+        }
+
+        // Функция для обновления статуса (из script.js)
+        function updateStatus(message) {
+            const statusText = document.getElementById('statusText');
+            if (statusText) {
+                statusText.textContent = message;
+                
+                if (message !== 'Готов' && message !== 'Браузер готов') {
+                    setTimeout(() => {
+                        if (statusText.textContent === message) {
+                            statusText.textContent = 'Готов';
+                        }
+                    }, 3000);
+                }
+            }
+        }
+
+        // Инициализация при загрузке
+        document.addEventListener('DOMContentLoaded', function() {
+            // Показываем кнопку установки через 3 секунды
+            setTimeout(() => {
+                if (!isPWAInstalled && 'serviceWorker' in navigator) {
+                    // Регистрируем Service Worker
+                    navigator.serviceWorker.register('sw.js')
+                        .then(registration => {
+                            console.log('Service Worker зарегистрирован:', registration);
+                        })
+                        .catch(error => {
+                            console.log('Ошибка регистрации Service Worker:', error);
+                        });
+                    
+                    // Показываем кнопку установки
+                    const installButton = document.getElementById('installButton');
+                    if (installButton) {
+                        installButton.style.display = 'flex';
+                    }
+                }
+            }, 3000);
+
+            // Восстанавливаем состояние снежинок
+            const savedSnowflakes = localStorage.getItem('kernel-snowflakes');
+            if (savedSnowflakes === 'true') {
+                // Запускаем снежинки с задержкой, чтобы не мешать загрузке
+                setTimeout(() => {
+                    startSnowflakes();
+                }, 2000);
+            }
+        });
+
+        // Останавливаем снежинки когда страница не видна
+        document.addEventListener('visibilitychange', function() {
+            if (snowflakesActive && document.visibilityState === 'hidden') {
+                // Пауза создания новых снежинок (интервал уже обрабатывает это)
+            }
+        });
+    </script>
+</body>
+</html>
